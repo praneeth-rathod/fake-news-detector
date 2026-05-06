@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fake News Detector Premium</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="page-bg"></div>
+
+    <div class="container">
+        <div class="card">
+            <div class="badge">AI Powered</div>
+
+            <h1>Fake News Detection System</h1>
+            <p class="subtitle">
+                Analyze a news headline or article and get a smart prediction with confidence score
+            </p>
+
+            <div class="sample-section">
+                <p class="sample-title">Try sample inputs:</p>
+                <div class="sample-buttons">
+                    <button class="sample-btn" onclick="fillSample('The government announced a new healthcare policy aimed at improving rural medical infrastructure across the country.')">
+                        Real-like Sample
+                    </button>
+                    <button class="sample-btn" onclick="fillSample('Scientists confirmed that humans can become invisible by drinking a secret space chemical for seven days.')">
+                        Fake-like Sample
+                    </button>
+                </div>
+            </div>
+
+            <textarea
+                id="newsInput"
+                placeholder="Paste your news headline or article here..."
+            ></textarea>
+
+            <div class="button-row">
+                <button id="predictBtn">Detect News</button>
+                <button id="clearBtn" class="secondary-btn">Clear</button>
+            </div>
+
+            <div id="resultBox" class="result-box hidden">
+                <div class="result-header">
+                    <h2>Prediction Result</h2>
+                    <span id="resultBadge" class="result-badge">Analyzing</span>
+                </div>
+
+                <p id="resultText" class="result-text"></p>
+
+                <div class="confidence-wrap">
+                    <div class="confidence-top">
+                        <span>Confidence Score</span>
+                        <span id="confidenceValue">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="confidenceBar" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div id="resultNote" class="result-note"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const predictBtn = document.getElementById("predictBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        const newsInput = document.getElementById("newsInput");
+        const resultBox = document.getElementById("resultBox");
+        const resultText = document.getElementById("resultText");
+        const confidenceValue = document.getElementById("confidenceValue");
+        const confidenceBar = document.getElementById("confidenceBar");
+        const resultBadge = document.getElementById("resultBadge");
+        const resultNote = document.getElementById("resultNote");
+
+        function fillSample(text) {
+            newsInput.value = text;
+            newsInput.focus();
+        }
+
+        function resetResultStyles() {
+            resultText.className = "result-text";
+            resultBadge.className = "result-badge";
+            confidenceBar.className = "progress-fill";
+            resultNote.className = "result-note";
+        }
+
+        predictBtn.addEventListener("click", async () => {
+            const news = newsInput.value.trim();
+
+            if (!news) {
+                alert("Please enter some news text.");
+                return;
+            }
+
+            resultBox.classList.remove("hidden");
+            resetResultStyles();
+
+            resultText.textContent = "Analyzing news content...";
+            confidenceValue.textContent = "0%";
+            confidenceBar.style.width = "0%";
+            resultBadge.textContent = "Checking";
+            resultNote.textContent = "Please wait while the model processes your input.";
+            predictBtn.disabled = true;
+            predictBtn.textContent = "Detecting...";
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ news: news })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    resultText.textContent = data.error;
+                    resultText.classList.add("error-text");
+                    resultBadge.textContent = "Error";
+                    resultBadge.classList.add("badge-error");
+                    confidenceValue.textContent = "0%";
+                    confidenceBar.style.width = "0%";
+                    confidenceBar.classList.add("fill-error");
+                    resultNote.textContent = "Please try again with a valid news statement.";
+                } else {
+                    const prediction = data.prediction;
+                    const confidence = Math.min(parseFloat(data.confidence || 0), 100);
+
+                    resultText.textContent = prediction === "REAL"
+                        ? "This news appears to be REAL."
+                        : "This news appears to be FAKE.";
+
+                    confidenceValue.textContent = `${confidence}%`;
+                    confidenceBar.style.width = `${confidence}%`;
+
+                    if (prediction === "REAL") {
+                        resultText.classList.add("real-text");
+                        resultBadge.textContent = "REAL";
+                        resultBadge.classList.add("badge-real");
+                        confidenceBar.classList.add("fill-real");
+                        resultNote.textContent = "The writing pattern is closer to real news examples from the training dataset.";
+                    } else {
+                        resultText.classList.add("fake-text");
+                        resultBadge.textContent = "FAKE";
+                        resultBadge.classList.add("badge-fake");
+                        confidenceBar.classList.add("fill-fake");
+                        resultNote.textContent = "The writing pattern is closer to fake news examples from the training dataset.";
+                    }
+                }
+            } catch (error) {
+                resultText.textContent = "Something went wrong. Please try again.";
+                resultText.classList.add("error-text");
+                resultBadge.textContent = "Error";
+                resultBadge.classList.add("badge-error");
+                confidenceValue.textContent = "0%";
+                confidenceBar.style.width = "0%";
+                confidenceBar.classList.add("fill-error");
+                resultNote.textContent = "Server error or connection issue.";
+            } finally {
+                predictBtn.disabled = false;
+                predictBtn.textContent = "Detect News";
+            }
+        });
+
+        clearBtn.addEventListener("click", () => {
+            newsInput.value = "";
+            resultBox.classList.add("hidden");
+            resetResultStyles();
+            resultText.textContent = "";
+            confidenceValue.textContent = "0%";
+            confidenceBar.style.width = "0%";
+            resultBadge.textContent = "Analyzing";
+            resultNote.textContent = "";
+        });
+    </script>
+</body>
+</html>
