@@ -21,3 +21,8 @@ python app.py
 
 Then open:
 http://127.0.0.1:5000
+
+## Screenshots
+
+### Home Page
+<img width="1213" height="983" alt="image" src="https://github.com/user-attachments/assets/1f36129a-d505-4d40-88e7-950eb7b56908" />
